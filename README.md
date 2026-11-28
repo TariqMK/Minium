@@ -276,6 +276,20 @@ The tests use only the standard library and make no network requests:
 python -m unittest discover -s tests
 ```
 
+The end-to-end check drives a running Minium through its local API. It adds a watched folder, scans, tags, searches, uses manual and smart collections, and moves a file to check missing-file detection. It works only on sample images that it makes in a new, empty work folder, and checks that they never change. It uses only the standard library.
+
+> [!WARNING]
+> Start Minium with an empty library before you run the check. The check stops if the library already has folders or files.
+
+1. Start Minium from source or from a build.
+2. Run the check:
+
+   ```bash
+   python scripts/check_e2e.py
+   ```
+
+The check uses `http://127.0.0.1:57433` and a new temporary folder. Use `--url` and `--work` to change them.
+
 ### Build It Yourself
 
 PyInstaller does not cross-compile. Build on the operating system you build for.
@@ -358,3 +372,7 @@ It rebuilds the `.png`, `.ico` and `.icns` icons, `assets/banner.png`, `assets/s
 ### Contributing
 
 Issues and pull requests are welcome. For a large change, open an issue first.
+
+## License
+
+Minium is free software under the [GNU General Public License v3.0](LICENSE). You can use, change and share it. If you share a changed version, you must share its source under the same license.
