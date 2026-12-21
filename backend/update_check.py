@@ -5,8 +5,11 @@ the version number; sends one GET and keeps nothing.
 """
 import json
 import re
+import ssl
 import urllib.error
 import urllib.request
+
+import truststore
 
 APP_NAME = "Minium"
 REPO = "TariqMK/Minium"
@@ -38,6 +41,15 @@ def safe_release_url(url):
     return RELEASES_PAGE
 
 
+def ssl_context():
+    """Checks certificates with the operating system's own verifier.
+
+    Python's own check misses root certificates that Windows hasn't
+    downloaded yet, and a built macOS app may have no certificate file.
+    """
+    return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+
+
 def _fetch(current_version):
     request = urllib.request.Request(
         LATEST_URL,
@@ -46,7 +58,7 @@ def _fetch(current_version):
             "Accept": "application/vnd.github+json",
         },
     )
-    with urllib.request.urlopen(request, timeout=TIMEOUT_S) as response:
+    with urllib.request.urlopen(request, timeout=TIMEOUT_S, context=ssl_context()) as response:
         return response.read()
 
 
@@ -68,6 +80,11 @@ def check(current_version, fetch=_fetch):
         raise UpdateCheckError(f"GitHub answered with error {e.code}. Try again later.") from e
     except (urllib.error.URLError, OSError) as e:
         reason = getattr(e, "reason", None) or e
+        if isinstance(reason, ssl.SSLCertVerificationError):
+            raise UpdateCheckError(
+                "Can't check GitHub's security certificate. Check the computer's date and "
+                "time, and any antivirus or VPN that inspects web traffic."
+            ) from e
         raise UpdateCheckError(
             f"Can't reach GitHub: {reason}. Check the internet connection."
         ) from e

@@ -99,7 +99,7 @@ The **Missing** view. A file moved outside the app keeps its tags and notes. **R
 - **Works offline.** Every feature except **Check for updates** works with no internet connection.
 - **No tracking.** The app has no telemetry, analytics, crash reporting or account.
 - **Your data stays on your computer.** Tags, notes, collections and previews are stored in the `library_data` folder. See [Where Your Library Is Stored](#where-your-library-is-stored). Your images are only read. They are never uploaded.
-- **One network connection, only when you ask.** When you select the version number, the app asks GitHub (`api.github.com`) for the latest release. It sends nothing else. It downloads nothing.
+- **One network connection, only when you ask.** When you select the version number, the app asks GitHub (`api.github.com`) for the latest release. It sends nothing else. It downloads nothing. Your operating system checks GitHub's security certificate, and can go online to do so.
 
 ## Using Minium
 
@@ -194,6 +194,9 @@ The drive or network share is not connected. Its files keep their tags and are n
 
 **Check for updates says it cannot reach GitHub, or that GitHub limits the checks.**
 The computer is offline, or GitHub allows only a limited number of checks per hour from one network. Check the connection, or try again in an hour. You can also open the [Releases page](https://github.com/TariqMK/Minium/releases) directly.
+
+**Check for updates says it can't check GitHub's security certificate.**
+Set the computer's date and time correctly. If an antivirus or VPN inspects web traffic, turn that inspection off or ask your administrator. Then check again.
 
 **Dragging files onto the window does not import them.**
 Select **Import files** instead.
@@ -367,6 +370,7 @@ It rebuilds the `.png`, `.ico` and `.icns` icons, `assets/banner.png`, `assets/s
 - [Flask](https://flask.palletsprojects.com/): local server for the interface
 - [pywebview](https://pywebview.flowrl.com/): native desktop window
 - [Pillow](https://python-pillow.org/): previews
+- [truststore](https://truststore.readthedocs.io/): certificate checks by the operating system
 - Plain HTML, CSS and JavaScript for the interface, with icons from [Lucide](https://lucide.dev/)
 
 ### Contributing

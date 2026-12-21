@@ -6,9 +6,12 @@ The HTTP call is stubbed; nothing here touches the network.
 import io
 import json
 import os
+import ssl
 import sys
 import unittest
 import urllib.error
+
+import truststore
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -70,7 +73,7 @@ class ResultTests(unittest.TestCase):
         r = uc.check("1.0.0", fetch=response(url="http://evil.example/x"))
         self.assertEqual(r["url"], uc.RELEASES_PAGE)
 
-    def test_user_agent_and_accept_headers(self):
+    def test_request_headers_timeout_and_certificate_check(self):
         captured = {}
 
         class FakeResponse(io.BytesIO):
@@ -80,9 +83,10 @@ class ResultTests(unittest.TestCase):
             def __exit__(self, *a):
                 return False
 
-        def fake_urlopen(req, timeout):
+        def fake_urlopen(req, timeout, context=None):
             captured["headers"] = dict(req.header_items())
             captured["timeout"] = timeout
+            captured["context"] = context
             return FakeResponse(json.dumps({"tag_name": "v1.0.0"}).encode())
 
         original = uc.urllib.request.urlopen
@@ -94,6 +98,10 @@ class ResultTests(unittest.TestCase):
         self.assertEqual(captured["headers"]["User-agent"], "Minium/1.0.0")
         self.assertEqual(captured["headers"]["Accept"], "application/vnd.github+json")
         self.assertEqual(captured["timeout"], 10)
+        # The operating system checks the certificate, and checks it fully.
+        self.assertIsInstance(captured["context"], truststore.SSLContext)
+        self.assertEqual(captured["context"].verify_mode, ssl.CERT_REQUIRED)
+        self.assertTrue(captured["context"].check_hostname)
 
 
 class ErrorTests(unittest.TestCase):
@@ -116,6 +124,12 @@ class ErrorTests(unittest.TestCase):
     def test_no_connection(self):
         self.assertMessage(failing(urllib.error.URLError("no route")),
                            "Can't reach GitHub: no route. Check the internet connection.")
+
+    def test_certificate_error_does_not_blame_the_connection(self):
+        error = ssl.SSLCertVerificationError(1, "certificate verify failed")
+        self.assertMessage(failing(urllib.error.URLError(error)),
+                           "Can't check GitHub's security certificate. Check the computer's date "
+                           "and time, and any antivirus or VPN that inspects web traffic.")
 
     def test_timeout(self):
         self.assertMessage(failing(TimeoutError("timed out")),
